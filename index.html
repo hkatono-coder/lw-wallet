@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KTのお財布</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#1d2433;--sub:#5d6575;--muted:#8a91a0;--line:#e3e6eb;--navy:#1f3a5f;--green:#1e7a4f;--green-bg:#e3f2ea;--red:#b42318;--red-bg:#fdecea;--amber:#8a5a00;--amber-bg:#fff4d6;--gray-bg:#eef0f3;--accent:#2f6fde}
+@media (prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1b2029;--ink:#e8ebf0;--sub:#a9b0bd;--muted:#7d8593;--line:#2c333f;--navy:#9db8de;--green:#5bc48f;--green-bg:#183326;--red:#f08b80;--red-bg:#3a1e1c;--amber:#f2c35b;--amber-bg:#3a2f14;--gray-bg:#232935;--accent:#7aa7f5}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;font-size:15px;line-height:1.55;padding-bottom:env(safe-area-inset-bottom)}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 16px 0}
+h1{font-size:17px;margin:0;font-weight:600}
+.asof{font-size:12px;color:var(--muted)}
+nav{display:flex;gap:4px;margin-top:10px;border-bottom:1px solid var(--line)}
+nav button{flex:1;background:none;border:0;padding:10px 2px;font:inherit;font-size:14px;color:var(--sub);border-bottom:2px solid transparent}
+nav button.on{color:var(--ink);font-weight:600;border-bottom-color:var(--navy)}
+main{padding:12px 16px 32px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.label{font-size:13px;color:var(--sub)}
+.big{font-size:32px;font-weight:700;letter-spacing:.01em;margin:2px 0}
+.big.neg{color:var(--red)}
+.hint{font-size:12px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--gray-bg);border-radius:10px;padding:10px 12px}
+.tile .v{font-size:18px;font-weight:600}
+.row{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.row:last-child{border-bottom:0}
+.pos{color:var(--green)}.neg{color:var(--red)}.mut{color:var(--muted)}
+.alert{border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:13px}
+.alert.warn{background:var(--amber-bg);color:var(--amber)}
+.alert.info{background:var(--gray-bg);color:var(--sub)}
+.seg{display:flex;background:var(--gray-bg);border-radius:10px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:none;padding:7px 0;border-radius:8px;font:inherit;font-size:13px;color:var(--sub)}
+.seg button.on{background:var(--card);color:var(--ink);font-weight:600}
+.headline{display:flex;justify-content:space-between;align-items:flex-end;border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.headline.ok{background:var(--green-bg);color:var(--green)}
+.headline.ng{background:var(--red-bg);color:var(--red)}
+.headline .v{font-size:26px;font-weight:700}
+.tl{width:100%;border-collapse:collapse;font-size:13px;background:var(--card);border-radius:12px;overflow:hidden}
+.tl th{background:var(--navy);color:#fff;font-weight:600;padding:8px 6px;text-align:left;font-size:12px}
+@media (prefers-color-scheme:dark){.tl th{color:#12151b}}
+.tl td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.tl td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tl tr.inside td{color:var(--muted)}
+.tl tr.minus td.bal{color:var(--red);font-weight:600}
+.tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:6px;background:var(--gray-bg);color:var(--sub);margin-left:4px}
+.bars{display:flex;align-items:flex-end;gap:8px;height:170px;position:relative;margin:10px 0 4px;padding-top:10px}
+.bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative}
+.bar i{display:block;width:70%;border-radius:6px 6px 0 0;background:var(--navy)}
+.bar i.low{background:var(--red)}
+.bar i.negbar{border-radius:0 0 6px 6px}
+.bar b{font-size:11px;font-weight:500;color:var(--sub);margin-top:4px}
+.zero{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
+.floor{position:absolute;left:0;right:0;border-top:2px dashed var(--amber)}
+a{color:var(--accent)}
+.center{text-align:center;padding:48px 16px;color:var(--sub)}
+.btn{display:inline-block;margin-top:8px;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>KTのお財布</h1>
+  <div class="asof" id="asof">読み込み中…</div>
+  <nav id="tabs">
+    <button data-t="home" class="on">お財布</button>
+    <button data-t="plan">今月の予定</button>
+    <button data-t="fc">6か月</button>
+    <button data-t="rc">領収書</button>
+  </nav>
+</header>
+<main id="main"><div class="center">読み込み中…</div></main>
+
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+// ---- 設定（公開時に入れる） ----
+const LIFF_ID = '';      // LINE Developers の LIFF ID
+const API_URL = 'https://script.google.com/macros/s/AKfycbyZ7b2sA9hC9bf0s2x2BAcFqm8YGaAyRphI7ltC8987WItFOAtVw4V_Dfb3r93-J9k/exec';
+
+const yen = n => (n < 0 ? '−' : '') + Math.abs(Math.round(n)).toLocaleString('ja-JP') + '円';
+const md = s => { const [y, m, d] = s.split('-').map(Number); return m + '/' + d; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let D = null, tab = 'home', view = 'all';
+
+function render() {
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+  const m = document.getElementById('main');
+  m.innerHTML = { home, plan, fc, rc }[tab]();
+  m.querySelectorAll('.seg button').forEach(b => b.onclick = () => { view = b.dataset.v; render(); });
+}
+
+function home() {
+  const s = D.summary;
+  const alerts = D.alerts.map(a => `<div class="alert ${a.level}">${esc(a.text)}</div>`).join('');
+  return `
+  <div class="card">
+    <div class="label">今月、自由に使えるお金</div>
+    <div class="big ${s.free < 0 ? 'neg' : ''}">${yen(s.free)}</div>
+    <div class="hint">月末の見込み ${yen(s.monthEnd)} − 守るお金 ${yen(s.protect)}</div>
+  </div>
+  ${alerts}
+  <div class="grid2">
+    <div class="tile"><div class="label">いまの財布</div><div class="v">${yen(s.total)}</div><div class="hint">会社 ${yen(s.company)}<br>個人 ${yen(s.personal)}</div></div>
+    <div class="tile"><div class="label">会社口座の月末</div><div class="v ${s.companyMonthEnd < 0 ? 'neg' : ''}">${yen(s.companyMonthEnd)}</div><div class="hint">${esc(s.companyJudge)}</div></div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <div class="row"><span>今月末までに入る</span><span class="pos">+${yen(s.incoming)}</span></div>
+    <div class="row"><span>今月末までに出る（差し引き）</span><span>${s.outgoing >= 0 ? '−' + yen(s.outgoing) : '+' + yen(-s.outgoing)}</span></div>
+    <div class="row"><span>月末の見込み</span><b>${yen(s.monthEnd)}</b></div>
+    <div class="row"><span class="mut">期日を過ぎた未入金</span><span class="mut">${yen(s.overdue)}</span></div>
+  </div>
+  <div class="card">
+    <div class="label" style="margin-bottom:4px">口座</div>
+    ${D.accounts.map(a => `<div class="row"><span>${esc(a.name)}${a.usable ? '' : '<span class="tag">資産</span>'}</span><span>${a.balance === null ? '<span class="mut">未入力</span>' : yen(a.balance)}</span></div>`).join('')}
+    <div class="hint" style="margin-top:6px">残高の更新：${s.balanceUpdated || '未入力'}　／　<a href="${D.sheetUrl}">台帳を開く</a></div>
+  </div>`;
+}
+
+function timeline() {
+  let co = D.summary.company, pe = D.summary.personal;
+  return D.events.map(e => {
+    const a = e.amount;
+    if (e.inside) { if (e.owner === '個人') { pe += a; co -= a; } else { co += a; pe -= a; } }
+    else if (e.owner === '個人') pe += a; else co += a;
+    return Object.assign({}, e, { co, pe, tot: co + pe });
+  });
+}
+
+function plan() {
+  const rows = timeline();
+  const pick = { all: r => true, co: r => r.owner === '会社' || r.inside, pe: r => r.owner === '個人' || r.inside }[view];
+  const balOf = r => view === 'co' ? r.co : view === 'pe' ? r.pe : r.tot;
+  const start = view === 'co' ? D.summary.company : view === 'pe' ? D.summary.personal : D.summary.total;
+  const shown = rows.filter(pick);
+  const floor = view === 'co' ? (D.forecast[0] ? D.forecast[0].floor : 0) : 0;
+  let low = { v: start, d: D.today };
+  shown.forEach(r => { if (balOf(r) < low.v) low = { v: balOf(r), d: r.date }; });
+  const ok = low.v >= floor;
+  const n = v => (v < 0 ? '−' : '') + Math.abs(Math.round(v)).toLocaleString('ja-JP');
+  const fmtAmt = (r) => {
+    if (r.inside && view === 'all') return `<td class="n">±0<div class="hint">移動 ${n(Math.abs(r.amount))}</div></td>`;
+    let a = r.amount;
+    if (r.inside && view === 'pe') a = (r.owner === '個人') ? r.amount : -r.amount;
+    return `<td class="n ${a >= 0 ? 'pos' : ''}">${a >= 0 ? '+' : ''}${n(a)}</td>`;
+  };
+  return `
+  <div class="seg">
+    <button data-v="all" class="${view === 'all' ? 'on' : ''}">お財布全体</button>
+    <button data-v="co" class="${view === 'co' ? 'on' : ''}">会社口座</button>
+    <button data-v="pe" class="${view === 'pe' ? 'on' : ''}">個人</button>
+  </div>
+  <div class="headline ${ok ? 'ok' : 'ng'}">
+    <div><div class="label" style="color:inherit">今月いちばん少なくなるとき（${md(low.d)}）</div><div class="v">${yen(low.v)}</div></div>
+    <div style="font-weight:700">${ok ? '不足なし' : '不足あり'}</div>
+  </div>
+  <table class="tl">
+    <tr><th style="width:44px">日付</th><th>内容</th><th style="text-align:right">金額</th><th style="text-align:right">残高</th></tr>
+    <tr><td>${md(D.today)}</td><td>いまの残高</td><td class="n"></td><td class="n">${n(start)}</td></tr>
+    ${shown.map(r => `<tr class="${r.inside ? 'inside' : ''} ${balOf(r) < floor ? 'minus' : ''}"><td>${md(r.date)}</td><td>${esc(r.label)}${r.owner === '個人' ? '<span class="tag">個人</span>' : ''}</td>${fmtAmt(r)}<td class="n bal">${n(balOf(r))}</td></tr>`).join('')}
+  </table>
+  <p class="hint">金額の単位は円。灰色の行は会社と個人のあいだの移動（給与・立替精算・賞与）で、お財布全体の残高は変わりません。${view === 'co' ? '会社口座は下限' + yen(floor) + 'を下回ると赤くなります。' : ''}</p>`;
+}
+
+function fc() {
+  const F = D.forecast;
+  const vals = F.map(m => m.end).concat([F[0] ? F[0].floor : 0, 0]);
+  const max = Math.max(...vals), min = Math.min(...vals), span = (max - min) || 1;
+  const y = v => (v - min) / span * 100;
+  const zero = y(0), floor = y(F[0] ? F[0].floor : 0);
+  return `
+  <div class="card">
+    <div class="label">会社口座の月末残高（見込み）</div>
+    <div class="bars">
+      <div class="zero" style="bottom:${zero}%"></div>
+      <div class="floor" style="bottom:${floor}%" title="下限ライン"></div>
+      ${F.map(m => {
+        const top = y(Math.max(m.end, 0)), bot = y(Math.min(m.end, 0));
+        return `<div class="bar"><i class="${m.end < m.floor ? 'low' : ''} ${m.end < 0 ? 'negbar' : ''}" style="position:absolute;bottom:${bot}%;height:${Math.max(top - bot, 1)}%"></i><b style="position:absolute;bottom:-20px">${Number(m.month.slice(5))}月</b></div>`;
+      }).join('')}
+    </div>
+    <div style="height:18px"></div>
+    <div class="hint">点線は下限ライン（${yen(F[0] ? F[0].floor : 0)}）。赤は下限を下回る月。</div>
+  </div>
+  <div class="card">
+    ${F.map(m => `<div class="row"><span>${m.month.replace('-', '年')}月</span><span class="${m.end < m.floor ? 'neg' : ''}">${yen(m.end)}</span></div>`).join('')}
+    <div class="hint" style="margin-top:6px">毎月の入金 ${yen(F[0] ? F[0].income : 0)}、毎月の支払い ${yen(F[0] ? F[0].monthly : 0)}（立替精算の見込みを含む）で計算しています。</div>
+  </div>`;
+}
+
+function rc() {
+  const R = D.receipts;
+  return `
+  <div class="grid2">
+    <div class="tile"><div class="label">${String(R.month).slice(4)}月の領収書</div><div class="v">${R.count}件</div><div class="hint">合計 ${yen(R.total)}</div></div>
+    <div class="tile"><div class="label">未入力（要確認）</div><div class="v ${R.todo.length ? 'neg' : ''}">${R.todo.length}件</div><div class="hint">LINEで質問に答えると埋まります</div></div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <div class="label" style="margin-bottom:4px">要確認の領収書</div>
+    ${R.todo.length ? R.todo.map(t => `<div class="row"><span>${t.date ? md(t.date) : '日付なし'}　${esc(t.payee || '店名なし')}</span><a href="${t.url}">${t.amount === null ? '金額なし' : yen(t.amount)} ›</a></div>`).join('') : '<div class="hint">ありません</div>'}
+  </div>
+  <a class="btn" href="${R.folderUrl}">領収書のフォルダを開く</a>
+  <a class="btn" href="${D.sheetUrl}">台帳を開く</a>`;
+}
+
+async function load() {
+  const params = new URLSearchParams(location.search);
+  if (params.get('mock') === '1' || !LIFF_ID) { D = MOCK; D.isMock = true; return show(); }   // 公開前は見本データ
+  try {
+    await liff.init({ liffId: LIFF_ID });
+    if (!liff.isLoggedIn()) { liff.login(); return; }
+    const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ api: 'wallet', idToken: liff.getIDToken() }) });
+    const j = await res.json();
+    if (!j.ok) throw new Error(j.error);
+    D = j.data; show();
+  } catch (e) {
+    document.getElementById('asof').textContent = '';
+    document.getElementById('main').innerHTML = `<div class="center">${esc(e.message || e)}</div>`;
+  }
+}
+function show() {
+  document.getElementById('asof').textContent = D.isMock ? '見本データ（数字は例です）' : D.asOf + ' 時点';
+  document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; render(); window.scrollTo(0, 0); });
+  render();
+}
+
+// 画面確認用の見本データ（公開前・?mock=1 のときだけ使う。すべて架空の数字）
+const MOCK = {"asOf": "2026-12-01 09:00", "today": "2026-12-01", "monthEnd": "2026-12-31", "summary": {"total": 2000000, "company": 1200000, "personal": 800000, "incoming": 900000, "outgoing": 700000, "card": 100000, "monthEnd": 2200000, "protect": 1000000, "free": 1200000, "companyMonthEnd": 600000, "companyJudge": "OK", "overdue": 50000, "balanceUpdated": "2026-12-01"}, "accounts": [{"name": "会社の口座（例）", "owner": "会社", "kind": "預金", "balance": 1200000, "updated": "2026-12-01", "usable": true}, {"name": "個人の口座（例）", "owner": "個人", "kind": "預金", "balance": 800000, "updated": "2026-12-01", "usable": true}, {"name": "証券口座（例）", "owner": "個人", "kind": "証券", "balance": null, "updated": "", "usable": false}], "events": [{"date": "2026-12-10", "label": "給与（例）", "amount": -150000, "owner": "会社", "inside": true}, {"date": "2026-12-10", "label": "借入返済（例）", "amount": -200000, "owner": "会社", "inside": false}, {"date": "2026-12-15", "label": "家賃（例）", "amount": -150000, "owner": "個人", "inside": false}, {"date": "2026-12-25", "label": "カード引落し（例）", "amount": -100000, "owner": "個人", "inside": false}, {"date": "2026-12-27", "label": "外注費（例）", "amount": -100000, "owner": "会社", "inside": false}, {"date": "2026-12-31", "label": "取引先Aから入金（例）", "amount": 600000, "owner": "会社", "inside": false}, {"date": "2026-12-31", "label": "取引先Bから入金（例）", "amount": 300000, "owner": "会社", "inside": false}, {"date": "2026-12-31", "label": "立替精算（例）", "amount": -300000, "owner": "会社", "inside": true}], "forecast": [{"month": "2026-12", "start": 0, "income": 900000, "monthly": 1000000, "oneOff": 0, "end": 600000, "floor": 300000}, {"month": "2027-01", "start": 0, "income": 900000, "monthly": 1000000, "oneOff": 0, "end": 500000, "floor": 300000}, {"month": "2027-02", "start": 0, "income": 900000, "monthly": 1000000, "oneOff": 0, "end": 400000, "floor": 300000}, {"month": "2027-03", "start": 0, "income": 900000, "monthly": 1000000, "oneOff": 0, "end": 300000, "floor": 300000}, {"month": "2027-04", "start": 0, "income": 900000, "monthly": 1000000, "oneOff": 0, "end": 200000, "floor": 300000}, {"month": "2027-05", "start": 0, "income": 900000, "monthly": 1000000, "oneOff": 0, "end": 100000, "floor": 300000}], "receipts": {"month": 202612, "count": 3, "total": 12000, "todo": [{"row": 0, "date": "2026-12-01", "payee": "店名（例）", "amount": null, "url": "#"}], "folderUrl": "#"}, "alerts": [{"level": "warn", "text": "見本：2027年4月末に会社口座が下限を下回る見込み"}], "sheetUrl": "#"};
+
+load();
+</script>
+</body>
+</html>
